@@ -9,6 +9,14 @@
 
 **gemini-chan-custom** trims upstream promotional bloat and turns the Gemini-chan Antigravity sidebar into a focused daily engineering cockpit: **Model Quotas** above API estimates, live **Active Agents** monitoring, 13 curated **Skill Prompts**, **Changed Files & Quick Actions**, and a fork-safe updater pointed at this repository so upstream releases never overwrite custom edits.
 
+## Previews
+
+| Dark Mode · Overview, Context Handoff & Quotas | Dark Mode · Active Agents, Skills & Files | Light Mode · Cross-Chat Search |
+| :---: | :---: | :---: |
+| ![Dark mode overview showing Context 64% handoff warning, Model Quotas with burn-rate ETA, and OpenCode spend](./docs/screenshots/overview-dark.png) | ![Dark mode activity cards showing Active Agents, session health pills, 13 Skill Prompts, and Changed Files with 4 Quick Actions](./docs/screenshots/activity-dark.png) | ![Light mode header cross-chat search dropdown above the Gemini-chan stage](./docs/screenshots/search-light.png) |
+
+*(Previews use sanitized sample data; `docs/screenshots/` is kept out of `scripts/install.mjs` so local plugin installs stay lean.)*
+
 ## Custom Additions
 
 - **Model Quotas priority layout, burn-rate & OpenCode spend** — Places **Model Quotas** directly above **API-equivalent value**, adds live burn-rate / time-to-empty estimates (`~1h 15m left`) with a low-pool `oc` nudge (`quota-burn.mjs`), and shows read-only **OpenCode** Gemini/DeepSeek spend (`opencode-usage.mjs`, `Month / 7d` toggle) inside the same card.
