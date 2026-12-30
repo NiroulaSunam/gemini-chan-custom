@@ -9,16 +9,10 @@ const FILE_TOOLS = new Set([
   'multi_replace_file_content',
   'write_to_file',
 ]);
-const SLOW_COMMAND_MS = 5000;
 
 export function emptyHealth() {
   return {
-    toolErrors: 0,
-    lastError: '',
-    slowCommands: 0,
-    slowestMs: 0,
-    slowestLabel: '',
-    hookBlocks: { total: 0, bash: 0, secrets: 0, stop: 0 },
+    hookBlocks: { total: 0, bash: 0, secrets: 0, stop: 0, items: [] },
   };
 }
 
@@ -54,22 +48,12 @@ function locateTranscript(conversationId, appDataDir) {
   return null;
 }
 
-function parseDurationMs(text) {
-  if (!text) return 0;
-  const startMatch = text.match(/Created At:\s*(\S+)/);
-  const endMatch = text.match(/Completed At:\s*(\S+)/);
-  if (!startMatch || !endMatch) return 0;
-  const start = Date.parse(startMatch[1]);
-  const end = Date.parse(endMatch[1]);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 0;
-  return end - start;
-}
-
-function summarizeError(text, fallback = 'Tool execution error') {
-  if (!text) return fallback;
-  const match = text.match(/(?:Encountered error in tool execution:\s*|Command exited with code [1-9]\d*[^\n]*)(.*)/i);
-  const line = (match ? match[0] : text.split('\n')[0] || fallback).replace(/\s+/g, ' ').trim();
-  return line.slice(0, 90);
+function cleanHookReason(raw) {
+  return String(raw || '')
+    .replace(/^guard-(?:secrets|bash)\s*:\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
 }
 
 function parseTranscriptActivity(filePath) {
@@ -78,7 +62,6 @@ function parseTranscriptActivity(filePath) {
   const agentsByConv = new Map();
   const filesByPath = new Map();
   const health = emptyHealth();
-  const pendingCommands = [];
   let lastStepAt = 0;
 
   for (const line of raw.split('\n')) {
@@ -133,9 +116,6 @@ function parseTranscriptActivity(filePath) {
               lastAt: createdAt || Date.now(),
             });
           }
-        } else if (tool === 'run_command') {
-          const label = unwrapArg(args.toolSummary) || unwrapArg(args.CommandLine).slice(0, 48) || 'command';
-          pendingCommands.push({ label });
         }
       }
     }
@@ -149,37 +129,25 @@ function parseTranscriptActivity(filePath) {
           : '';
     const typeUpper = String(entry.type || '').toUpperCase();
     const statusUpper = String(entry.status || '').toUpperCase();
+    const isCommandOutput = text.includes('Command output:');
 
-    // Hook block telemetry (guard-bash, guard-secrets, stop-check).
-    if (text.includes('tool call denied by pre-tool hook:')) {
-      health.hookBlocks.total += 1;
-      if (text.includes('guard-secrets')) health.hookBlocks.secrets += 1;
-      else health.hookBlocks.bash += 1;
-    } else if (text.includes('Stop hook blocked termination:')) {
-      health.hookBlocks.total += 1;
-      health.hookBlocks.stop += 1;
-    } else if (
-      statusUpper === 'ERROR' ||
-      text.includes('Encountered error in tool execution') ||
-      /Command exited with code [1-9]\d*/.test(text)
-    ) {
-      health.toolErrors += 1;
-      health.lastError = summarizeError(text);
+    // Hook block telemetry (guard-bash, guard-secrets, stop-check), ignoring command stdout echoes.
+    if (!isCommandOutput && statusUpper !== 'DONE') {
+      const preToolMatch = text.match(/Encountered error in (?:step|tool) execution:\s*tool call denied by pre-tool hook:\s*([^\n]+)/i);
+      if (preToolMatch) {
+        const rawReason = preToolMatch[1];
+        const kind = /guard-secrets/i.test(rawReason) ? 'secrets' : 'bash';
+        health.hookBlocks.total += 1;
+        health.hookBlocks[kind] += 1;
+        health.hookBlocks.items.push({ kind, reason: cleanHookReason(rawReason), at: createdAt || 0 });
+      }
     }
-
-    // Slow command telemetry (>= 5s) when result includes Created At / Completed At timestamps.
-    if (typeUpper === 'GENERIC' && text.includes('Completed At:') && pendingCommands.length) {
-      const durationMs = parseDurationMs(text);
-      const isCommandResult = text.includes('Command exited with code') || text.includes('Command output:');
-      if (isCommandResult) {
-        const cmd = pendingCommands.shift();
-        if (durationMs >= SLOW_COMMAND_MS) {
-          health.slowCommands += 1;
-          if (durationMs > health.slowestMs) {
-            health.slowestMs = durationMs;
-            health.slowestLabel = cmd?.label || 'command';
-          }
-        }
+    if (!isCommandOutput && (typeUpper === 'SYSTEM_MESSAGE' || text.startsWith('Stop hook blocked termination:'))) {
+      const stopMatch = text.match(/(?:^|\n)Stop hook blocked termination:\s*([^\n]+)/);
+      if (stopMatch) {
+        health.hookBlocks.total += 1;
+        health.hookBlocks.stop += 1;
+        health.hookBlocks.items.push({ kind: 'stop', reason: cleanHookReason(stopMatch[1]), at: createdAt || 0 });
       }
     }
 
@@ -199,7 +167,6 @@ function parseTranscriptActivity(filePath) {
     }
 
     if (entry.source === 'USER' && typeUpper === 'USER_INPUT') {
-      pendingCommands.length = 0;
       for (const a of agents) {
         if (a.status === 'working' && a.startedAt && createdAt && createdAt - a.startedAt > 1000) {
           a.status = 'done';
@@ -207,6 +174,8 @@ function parseTranscriptActivity(filePath) {
       }
     }
   }
+
+  health.hookBlocks.items = health.hookBlocks.items.slice(-10).reverse();
 
   const files = [...filesByPath.values()]
     .sort((a, b) => b.lastAt - a.lastAt)

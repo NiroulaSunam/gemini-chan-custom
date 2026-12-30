@@ -1429,6 +1429,7 @@ function initQuickActions() {
 }
 
 let lastActivityKey = '';
+let hooksListExpanded = false;
 function renderCompanionActivity(activity) {
   const agents = Array.isArray(activity?.agents) ? activity.agents : [];
   const files = Array.isArray(activity?.files) ? activity.files : [];
@@ -1439,32 +1440,43 @@ function renderCompanionActivity(activity) {
 
   const healthBar = $('session-health');
   if (healthBar) {
-    const errors = Number(health?.toolErrors ?? 0);
-    const slow = Number(health?.slowCommands ?? 0);
-    const hooksTotal = Number(health?.hookBlocks?.total ?? 0);
-    healthBar.hidden = (errors + slow + hooksTotal) === 0;
-    const errEl = $('health-errors');
-    if (errEl) {
-      errEl.hidden = errors === 0;
-      errEl.dataset.tone = 'danger';
-      errEl.textContent = `${errors} err`;
-      errEl.title = health?.lastError || `${errors} tool error(s)`;
-    }
-    const slowEl = $('health-slow');
-    if (slowEl) {
-      slowEl.hidden = slow === 0;
-      slowEl.dataset.tone = 'warn';
-      slowEl.textContent = `${slow} slow`;
-      const secs = health?.slowestMs ? (health.slowestMs / 1000).toFixed(1) + 's' : '';
-      slowEl.title = secs ? `Slowest: ${health.slowestLabel || 'command'} (${secs})` : `${slow} slow command(s)`;
-    }
+    const hb = health?.hookBlocks ?? {};
+    const hooksTotal = Number(hb.total ?? 0);
+    const hookItems = Array.isArray(hb.items) ? hb.items : [];
+    healthBar.hidden = hooksTotal === 0;
+    if (hooksTotal === 0) hooksListExpanded = false;
+
     const hookEl = $('health-hooks');
+    const hooksList = $('health-hooks-list');
     if (hookEl) {
-      hookEl.hidden = hooksTotal === 0;
-      hookEl.dataset.tone = 'accent';
-      hookEl.textContent = `${hooksTotal} hook`;
-      const hb = health?.hookBlocks ?? {};
-      hookEl.title = `Blocked: bash ${hb.bash ?? 0} · secrets ${hb.secrets ?? 0} · stop ${hb.stop ?? 0}`;
+      if (!hookEl.dataset.bound) {
+        hookEl.dataset.bound = '1';
+        hookEl.addEventListener('click', () => {
+          hooksListExpanded = !hooksListExpanded;
+          hookEl.setAttribute('aria-expanded', String(hooksListExpanded));
+          if (hooksList) hooksList.hidden = !hooksListExpanded;
+        });
+      }
+      hookEl.textContent = `${hooksTotal} ${hooksTotal === 1 ? 'hook blocked' : 'hooks blocked'}`;
+      hookEl.title = `Blocked: bash ${hb.bash ?? 0} · secrets ${hb.secrets ?? 0} · stop ${hb.stop ?? 0} — click for details`;
+      hookEl.setAttribute('aria-expanded', String(hooksListExpanded));
+    }
+    if (hooksList) {
+      hooksList.hidden = !hooksListExpanded || hookItems.length === 0;
+      hooksList.replaceChildren();
+      for (const item of hookItems) {
+        const li = document.createElement('li');
+        li.className = 'health-hook-row';
+        const kind = document.createElement('span');
+        kind.className = 'health-hook-kind';
+        kind.dataset.kind = item.kind || 'bash';
+        kind.textContent = item.kind || 'hook';
+        const reason = document.createElement('span');
+        reason.className = 'health-hook-reason';
+        reason.textContent = item.reason || 'Blocked by hook';
+        li.append(kind, reason);
+        hooksList.append(li);
+      }
     }
   }
 
