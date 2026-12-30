@@ -1,0 +1,10 @@
+.DS_Store
+Thumbs.db
+.runtime/
+.gemini-task/
+node_modules/
+*.log
+
+# Electron build output (node_modules/ above also covers desktop dependencies)
+/desktop/dist/
+/desktop/out/
