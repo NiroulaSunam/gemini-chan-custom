@@ -23,6 +23,9 @@ import {
 } from '../../scripts/runtime-paths.mjs';
 import { createContextSource } from './context.mjs';
 import { createCompanionActivityReader } from './companion-activity.mjs';
+import { createQuotaBurnTracker, shouldNudgeOpenCode } from './quota-burn.mjs';
+import { createOpenCodeUsageReader } from './opencode-usage.mjs';
+import { createTranscriptSearcher } from './transcript-search.mjs';
 import { createConversationBubbles, createPetPokes, createSleepTaps, isPetting, isWorking } from './interactions.mjs';
 import { createClipPlayback, createHookOneShots, createIdleCycle, createSleepEdges, oneShotMs } from './idle.mjs';
 import { readRoutedAsset } from './video-assets.mjs';
@@ -154,6 +157,9 @@ let preferences = {
 };
 const contextSource = createContextSource({ pollMs: 750 });
 const readCompanionActivity = createCompanionActivityReader();
+const quotaBurn = createQuotaBurnTracker({ historyPath: join(dirname(quotaSnapshotPath), 'quota-history.json') });
+const openCodeUsage = createOpenCodeUsageReader();
+const transcriptSearch = createTranscriptSearcher();
 const cycleApiValue = createCycleApiValueReader({
   findBrains: () => {
     const scoped = findHostAppDataDir();
@@ -200,6 +206,7 @@ if (quota.available) {
   lastAvailableQuota = quota;
   quotaUpdatedAt = storedQuota.quotaUpdatedAt;
   quotaChecked = true;
+  quotaBurn.record(quota, storedQuota.quotaUpdatedAt);
 }
 
 function refreshQuota() {
@@ -218,6 +225,7 @@ function refreshQuota() {
       if (quotaSignals(lastAvailableQuota, next).reset) resetUntil = now + resetMs;
       quota = lastAvailableQuota = next;
       quotaUpdatedAt = now;
+      quotaBurn.record(next, now);
     } else {
       quota = freshQuota(lastAvailableQuota, quotaUpdatedAt, now);
     }
@@ -492,8 +500,17 @@ function snapshot(data, now = Date.now(), announceEvents = true, context) {
     desktopPet: desktopStatus(),
     desktopSide: presentation.side,
     quotaSelection: presentation.quotaSelection,
+    openCodeUsage: openCodeUsage.read(now),
     quota: {
       available: currentQuota.available,
+      nudgeOpenCode: shouldNudgeOpenCode(
+        quotaPool(currentQuota, activeProvider === 'claude' ? 'claude:5h' : 'gemini:5h'),
+        quotaBurn.estimate(
+          activeProvider === 'claude' ? 'claude:5h' : 'gemini:5h',
+          quotaPool(currentQuota, activeProvider === 'claude' ? 'claude:5h' : 'gemini:5h'),
+          now
+        )
+      ),
       groups: quotaGroups.map(({ name, entries }) => ({
         name,
         rows: entries.map(({ id, period }) => {
@@ -503,6 +520,7 @@ function snapshot(data, now = Date.now(), announceEvents = true, context) {
             fraction: pool?.fraction ?? null,
             percentage: pool ? formatPercent(pool.fraction) : '—',
             countdown: formatCountdown(pool?.resetTime, now, language),
+            burn: quotaBurn.estimate(id, pool, now),
             meter: weeklyQuotaMeter({ id, fraction: pool?.fraction, resetTime: pool?.resetTime }, presentation, now)
           };
         })
@@ -733,6 +751,9 @@ app.api('/api/quota/refresh', async data => {
   await refreshQuota();
   return snapshot(data);
 });
+app.api('/api/search', data => ({
+  results: transcriptSearch.search(String(data?.q ?? ''), { appDataDir: hostAppDataDir })
+}), 'GET');
 
 let lastStopId = readJson(hookStatePath)?.lastStopEvent?.id;
 

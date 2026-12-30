@@ -11,8 +11,10 @@
 
 ## Custom Additions
 
-- **Model Quotas priority layout** — Moves the **Model Quotas** card directly above **API-equivalent value** so weekly and 5-hour rate limits stay visible without scrolling.
-- **Active Agents monitor** (`sidecars/gemini_chan/companion-activity.mjs`) — Reads the active conversation's local `transcript.jsonl` to list spawned subagents, roles, models, and live status (`working`, `done`, `error`), settling stale entries automatically when idle.
+- **Model Quotas priority layout, burn-rate & OpenCode spend** — Places **Model Quotas** directly above **API-equivalent value**, adds live burn-rate / time-to-empty estimates (`~1h 15m left`) with a low-pool `oc` nudge (`quota-burn.mjs`), and shows read-only **OpenCode** Gemini/DeepSeek spend (`opencode-usage.mjs`, `Month / 7d` toggle) inside the same card.
+- **60% Context handoff bar** — Shows an inline amber (`60%+`) or red (`80%+`) bar inside **Context** with a one-click **Handoff** copy button for `agent-token-saver`.
+- **Compact header & Cross-Chat Search** — Removes the duplicate `Actions` button, turns **Settings** into an icon-only `⚙` button, and puts a live local `transcript.jsonl` search bar (`transcript-search.mjs`, `GET /api/search`) right in the header (click any match to copy a recall snippet).
+- **Active Agents monitor & session health telemetry** (`sidecars/gemini_chan/companion-activity.mjs`) — Lists spawned subagents, roles, models, and live status plus a compact health strip inside the same card for tool errors, slow commands (`>= 5s`), and hook blocks (`guard-bash`, `guard-secrets`, `stop-check`).
 - **Curated Skill Prompts** — Ships 13 one-click copy presets matching `ai-dev-kit` skills (`$plan-feature`, `$work-issue`, `$test-driven-development`, `$debug-error`, `$systematic-debugging`, `$verify`, `$review-changes`, `$multi-eye-review`, `$security-audit`, `$explain-code`, `$teach-mode`, `$project-init`, `$commit-and-pr`).
 - **Changed Files & Quick Actions** — Tracks files touched in the current conversation (click any row to copy its path) plus 4 quick buttons: `Diff`, `Verify`, `Explain`, and `Handoff` (5-line session handoff prompt).
 - **Fork-safe updater** — Repoints `update-checker.mjs` and `update-installer.mjs` to `NiroulaSunam/gemini-chan-custom` so clicking **Update now** will never overwrite local customizations with upstream releases.
@@ -74,7 +76,11 @@ npm test
 
 | Path | Purpose |
 | --- | --- |
-| `sidecars/gemini_chan/companion-activity.mjs` | Local transcript parser for Active Agents and Changed Files |
+| `sidecars/gemini_chan/companion-activity.mjs` | Local transcript parser for Active Agents, Changed Files, and session health telemetry |
+| `sidecars/gemini_chan/quota-burn.mjs` | Local quota history, burn-rate / ETA estimation, and low-5h `oc` nudge |
+| `sidecars/gemini_chan/opencode-usage.mjs` | Read-only SQLite reader for local OpenCode Gemini/DeepSeek spend (never reads credentials) |
+| `sidecars/gemini_chan/transcript-search.mjs` | Cached cross-chat search over local Antigravity transcripts and touched files |
+| `tests/companion-features.test.mjs` | Unit tests for burn-rate, OpenCode usage, session health, and transcript search |
 | `sidecars/gemini_chan/app.js` | Skill Prompts, Quick Actions (`Diff`/`Verify`/`Explain`/`Handoff`), agents & files UI |
 | `sidecars/gemini_chan/index.html` | Model Quotas priority placement + Active Agents, Skill Prompts, Changed Files cards |
 | `sidecars/gemini_chan/styles.css` | Styles for custom companion cards, skill tags, quick actions, and file list |

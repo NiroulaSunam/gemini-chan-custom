@@ -15,14 +15,13 @@
         <button id="desktop-pet" class="small-button" type="button" aria-pressed="false" title="Show the desktop overlay" data-desktop-control>
           <span aria-hidden="true">▣</span> <span id="desktop-status" data-text="Desktop Pet">Desktop Pet</span>
         </button>
-        <button id="actions-button" class="small-button" type="button" popovertarget="actions" aria-controls="actions">
-          <span aria-hidden="true">✦</span> <span data-text="Actions">Actions</span>
-        </button>
-        <button id="settings-button" class="small-button" type="button" aria-haspopup="dialog" aria-controls="settings">
-          <span aria-hidden="true">⚙</span> <span data-text="Settings">Settings</span>
+        <input id="chat-search" class="header-search" type="search" placeholder="Search chats…" aria-label="Search past chats and files" autocomplete="off">
+        <button id="settings-button" class="icon-button" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="Settings" title="Settings" data-label="Settings" data-title="Settings">
+          <span aria-hidden="true">⚙</span>
         </button>
       </div>
     </header>
+    <div id="search-results" class="search-results surface" role="listbox" aria-label="Search results" hidden></div>
     <section id="update-banner" aria-labelledby="update-version" hidden>
       <p id="update-version" role="status"></p>
       <p id="update-install-status" role="status" hidden></p>
@@ -93,6 +92,10 @@
         <span id="context-cache">—</span>
         <span id="context-capacity">—</span>
       </div>
+      <div id="context-handoff" class="context-handoff" hidden>
+        <span id="context-handoff-text"></span>
+        <button id="context-handoff-btn" class="small-button" type="button">Handoff</button>
+      </div>
       <div id="context-buckets" class="context-buckets"></div>
       <details class="context-details">
         <summary data-text="Details">Details</summary>
@@ -113,6 +116,14 @@
         <button id="view-claude" type="button" aria-controls="pools" aria-pressed="false">Claude &amp; GPT</button>
       </div>
       <div id="pools"></div>
+      <p id="quota-nudge" class="quota-nudge" hidden></p>
+      <div id="opencode-usage" class="opencode-usage" hidden>
+        <div class="opencode-usage-head">
+          <span id="opencode-usage-label">OpenCode</span>
+          <button id="opencode-period-btn" class="opencode-period-btn" type="button">Month</button>
+        </div>
+        <div id="opencode-usage-row" class="opencode-usage-row"></div>
+      </div>
       <template id="quota-row">
         <button type="button" class="pool" aria-pressed="false">
           <span class="pool-top">
@@ -125,7 +136,7 @@
             <span class="quota-guide" hidden></span>
           </span>
           <span class="quota-meta" hidden>
-            <span class="reset"></span><span class="quota-pace" hidden></span>
+            <span class="reset"></span><span class="quota-pace" hidden></span><span class="quota-burn" hidden></span>
           </span>
         </button>
       </template>
@@ -192,6 +203,11 @@
       </header>
       <p id="agents-empty" class="companion-empty">No subagents spawned in this thread yet.</p>
       <ul id="agents-list" class="companion-list" hidden></ul>
+      <div id="session-health" class="session-health" hidden>
+        <span id="health-errors" class="health-pill" hidden></span>
+        <span id="health-slow" class="health-pill" hidden></span>
+        <span id="health-hooks" class="health-pill" hidden></span>
+      </div>
     </section>
 
     <section id="skills-card" class="companion-card surface" aria-labelledby="skills-heading">

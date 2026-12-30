@@ -489,14 +489,26 @@ function updateQuota(quota, selection, interactive) {
         row.setAttribute('aria-label', [
           label(name), label(pool.period), pool.fraction === null ? label('Quota unavailable')
             : label('{percent} remaining', { percent: pool.percentage }),
-          pool.countdown, meterCopy.status, meterCopy.guide
+          pool.countdown, pool.burn?.etaLabel, meterCopy.status, meterCopy.guide
         ].filter(Boolean).join(', '));
         row.querySelector('.pool-ring').textContent = label('Ring');
       }
       row.querySelector('.pool-period').textContent = label(pool.period);
       row.querySelector('.pool-value').textContent = pool.percentage;
       renderQuotaMeter(row, pool.fraction, pool.meter, meterCopy, pool.countdown);
+      const burnEl = row.querySelector('.quota-burn');
+      if (burnEl) {
+        const eta = pool.burn?.etaLabel || '';
+        burnEl.textContent = eta;
+        burnEl.hidden = !eta;
+        if (eta) row.querySelector('.quota-meta').hidden = false;
+      }
     }
+  }
+  const nudge = $('quota-nudge');
+  if (nudge) {
+    nudge.hidden = !quota.nudgeOpenCode;
+    nudge.textContent = quota.nudgeOpenCode ? 'Low 5h pool — consider oc (Tier 2)' : '';
   }
 }
 
@@ -631,6 +643,7 @@ function render(snapshot) {
       previous?.context?.modelLabel !== snapshot.context?.modelLabel ||
       snapshot.display?.showAllModelQuotas) quotaPreview = undefined;
   updateQuota(quota, snapshot.quotaSelection, snapshot.display?.showSidecarDesktopControls !== false);
+  renderOpenCodeUsage(snapshot.openCodeUsage);
   renderQuotaView(snapshot);
   renderCompanionActivity(snapshot.companionActivity);
 }
@@ -926,6 +939,18 @@ function renderContext(context) {
       count: context.compactionCount, tokens: contextTokenCount(context.compactionSavedTokens)
     })
     : label('{tokens} free', { tokens: contextTokenCount(context.freeTokens) }));
+  const handoff = $('context-handoff');
+  const handoffText = $('context-handoff-text');
+  if (handoff && handoffText) {
+    const showHandoff = usedPct !== null && usedPct >= 60;
+    handoff.hidden = !showHandoff;
+    if (showHandoff) {
+      handoff.dataset.level = usedPct >= 80 ? 'danger' : 'warn';
+      handoffText.textContent = usedPct >= 80
+        ? `${Math.round(usedPct)}% context — handoff recommended`
+        : `${Math.round(usedPct)}% context — consider handoff`;
+    }
+  }
   renderContextBreakdown(document, $('context-bar'), $('context-buckets'), context, label);
   setText('context-extensions', label('{skills} skills · {mcp} MCP', {
     skills: context?.skillsCount ?? 0, mcp: context?.mcpCount ?? 0
@@ -1123,13 +1148,13 @@ $('actions').addEventListener('toggle', event => {
 });
 
 let contextMenu = false;
-let actionsAnchor = $('actions-button');
+let actionsAnchor = $('mode');
 function openContextMenu(x, y) {
   contextMenu = true;
   if (!$('actions').matches(':popover-open')) $('actions').showPopover();
   positionActions(x, y, true);
 }
-for (const button of [$('actions-button'), $('mode')]) {
+for (const button of [$('mode')]) {
   button.addEventListener('click', () => {
     contextMenu = false;
     actionsAnchor = button;
@@ -1285,6 +1310,9 @@ async function start() {
     watchPanelVisibility();
     initSkillPresets();
     initQuickActions();
+    initContextHandoff();
+    initOpenCodeToggle();
+    initChatSearch();
     void spriteUrl(fallbackFrame ?? defaultIdleFrame);
     void poll();
   } catch {
@@ -1404,9 +1432,41 @@ let lastActivityKey = '';
 function renderCompanionActivity(activity) {
   const agents = Array.isArray(activity?.agents) ? activity.agents : [];
   const files = Array.isArray(activity?.files) ? activity.files : [];
-  const key = JSON.stringify({ agents, files });
+  const health = activity?.health ?? null;
+  const key = JSON.stringify({ agents, files, health });
   if (key === lastActivityKey) return;
   lastActivityKey = key;
+
+  const healthBar = $('session-health');
+  if (healthBar) {
+    const errors = Number(health?.toolErrors ?? 0);
+    const slow = Number(health?.slowCommands ?? 0);
+    const hooksTotal = Number(health?.hookBlocks?.total ?? 0);
+    healthBar.hidden = (errors + slow + hooksTotal) === 0;
+    const errEl = $('health-errors');
+    if (errEl) {
+      errEl.hidden = errors === 0;
+      errEl.dataset.tone = 'danger';
+      errEl.textContent = `${errors} err`;
+      errEl.title = health?.lastError || `${errors} tool error(s)`;
+    }
+    const slowEl = $('health-slow');
+    if (slowEl) {
+      slowEl.hidden = slow === 0;
+      slowEl.dataset.tone = 'warn';
+      slowEl.textContent = `${slow} slow`;
+      const secs = health?.slowestMs ? (health.slowestMs / 1000).toFixed(1) + 's' : '';
+      slowEl.title = secs ? `Slowest: ${health.slowestLabel || 'command'} (${secs})` : `${slow} slow command(s)`;
+    }
+    const hookEl = $('health-hooks');
+    if (hookEl) {
+      hookEl.hidden = hooksTotal === 0;
+      hookEl.dataset.tone = 'accent';
+      hookEl.textContent = `${hooksTotal} hook`;
+      const hb = health?.hookBlocks ?? {};
+      hookEl.title = `Blocked: bash ${hb.bash ?? 0} · secrets ${hb.secrets ?? 0} · stop ${hb.stop ?? 0}`;
+    }
+  }
 
   const workingCount = agents.filter(a => a.status === 'working').length;
   setText('agents-count', workingCount ? `${workingCount} active · ${agents.length}` : String(agents.length));
@@ -1489,6 +1549,137 @@ function renderCompanionActivity(activity) {
       filesList.append(li);
     }
   }
+}
+
+const HANDOFF_PROMPT = 'Use agent-token-saver to write a concise 5-line session handoff (goal, done, next step, key files, open questions) so I can resume cleanly in a fresh thread.';
+
+function initContextHandoff() {
+  const btn = $('context-handoff-btn');
+  if (!btn?.addEventListener) return;
+  btn.addEventListener('click', async () => {
+    const ok = await copyTextToClipboard(HANDOFF_PROMPT);
+    btn.textContent = ok ? 'Copied ✓' : 'Failed';
+    setTimeout(() => { btn.textContent = 'Handoff'; }, 1400);
+  });
+}
+
+let openCodePeriod = 'month';
+let lastOpenCodeKey = '';
+function renderOpenCodeUsage(usage) {
+  const box = $('opencode-usage');
+  const row = $('opencode-usage-row');
+  const btn = $('opencode-period-btn');
+  if (!box || !row) return;
+  if (!usage?.available) {
+    box.hidden = true;
+    return;
+  }
+  const bucket = openCodePeriod === 'week' ? usage.week : usage.month;
+  const key = JSON.stringify([openCodePeriod, bucket]);
+  if (key === lastOpenCodeKey && !box.hidden) return;
+  lastOpenCodeKey = key;
+  box.hidden = false;
+  if (btn) btn.textContent = openCodePeriod === 'week' ? '7d' : 'Month';
+  const fmt = v => '$' + Number(v ?? 0).toFixed(2);
+  const parts = [`Gemini ${fmt(bucket?.geminiUsd)}`, `DeepSeek ${fmt(bucket?.deepseekUsd)}`];
+  if (Number(bucket?.otherUsd ?? 0) > 0) parts.push(`Other ${fmt(bucket.otherUsd)}`);
+  parts.push(`${bucket?.calls ?? 0} calls`);
+  row.textContent = parts.join(' · ');
+  row.title = openCodePeriod === 'month' && Number(bucket?.geminiUsd ?? 0) > 0
+    ? `Google API credits: ${fmt(bucket.geminiUsd)} / $10.00 this month`
+    : 'Local OpenCode session spend (read-only)';
+}
+
+function initOpenCodeToggle() {
+  const btn = $('opencode-period-btn');
+  if (!btn?.addEventListener) return;
+  btn.addEventListener('click', () => {
+    openCodePeriod = openCodePeriod === 'month' ? 'week' : 'month';
+    lastOpenCodeKey = '';
+    renderOpenCodeUsage(data?.openCodeUsage);
+  });
+}
+
+function initChatSearch() {
+  const input = $('chat-search');
+  const results = $('search-results');
+  if (!input?.addEventListener || !results) return;
+  let timer;
+  let seq = 0;
+
+  function clearResults() {
+    results.hidden = true;
+    results.replaceChildren();
+  }
+
+  async function runSearch(query) {
+    const trimmed = String(query ?? '').trim();
+    if (trimmed.length < 2) {
+      clearResults();
+      return;
+    }
+    const id = ++seq;
+    try {
+      const response = await window.fetch('/api/search?q=' + encodeURIComponent(trimmed));
+      if (!response.ok) return;
+      const payload = await response.json();
+      if (id !== seq) return;
+      const items = Array.isArray(payload?.results) ? payload.results : [];
+      if (!items.length) {
+        const empty = document.createElement('p');
+        empty.className = 'search-empty';
+        empty.textContent = 'No matching chats or files.';
+        results.replaceChildren(empty);
+        results.hidden = false;
+        return;
+      }
+      const nodes = items.map(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'search-result-btn';
+        btn.setAttribute('role', 'option');
+        const title = document.createElement('span');
+        title.className = 'search-result-title';
+        title.textContent = item.title || item.conversationId;
+        const snippet = document.createElement('span');
+        snippet.className = 'search-result-snippet';
+        snippet.textContent = item.snippet || '';
+        btn.append(title, snippet);
+        btn.addEventListener('click', async () => {
+          const summary = [
+            `Chat: ${item.title || item.conversationId}`,
+            `ID: ${item.conversationId}`,
+            ...(item.files?.length ? [`Files: ${item.files.join(', ')}`] : []),
+          ].join('\n');
+          const ok = await copyTextToClipboard(summary);
+          snippet.textContent = ok ? 'Copied recall snippet ✓' : item.snippet;
+          setTimeout(() => { snippet.textContent = item.snippet || ''; }, 1200);
+        });
+        return btn;
+      });
+      results.replaceChildren(...nodes);
+      results.hidden = false;
+    } catch {
+      if (id === seq) clearResults();
+    }
+  }
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const val = input.value;
+    if (val.trim().length < 2) {
+      clearResults();
+      return;
+    }
+    timer = setTimeout(() => { void runSearch(val); }, 250);
+  });
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      input.value = '';
+      clearResults();
+      input.blur();
+    }
+  });
 }
 
 void start();
