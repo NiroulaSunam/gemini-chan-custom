@@ -85,7 +85,7 @@ test('readOpenCodeUsage aggregates month and 7d spend by provider and handles mi
   assert.equal(usage.month.totalTokens, 3500);
 });
 
-test('companion-activity computes tool errors, slow commands, and hook block counts', t => {
+test('companion-activity captures real hook blocks with reasons and ignores command output echoes', t => {
   const dir = mkdtempSync(join(tmpdir(), 'gc-health-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const convId = 'conv-health-1';
@@ -93,24 +93,27 @@ test('companion-activity computes tool errors, slow commands, and hook block cou
   mkdirSync(logDir, { recursive: true });
   const lines = [
     { type: 'USER_INPUT', source: 'USER', content: 'run checks' },
-    { type: 'PLANNER_RESPONSE', tool_calls: [
-      { name: 'run_command', args: { CommandLine: '"npm test"', toolSummary: '"Run tests"' } },
-      { name: 'edit_file', args: { Path: '"/app/a.ts"' } },
-    ] },
-    { type: 'GENERIC', content: 'Created At: 2026-12-30T10:00:00Z\nCompleted At: 2026-12-30T10:00:07Z\nCommand exited with code 0.\nCommand output:\nok' },
-    { type: 'GENERIC', content: 'Encountered error in tool execution: file does not exist' },
-    { type: 'GENERIC', content: 'Encountered error in tool execution: tool call denied by pre-tool hook: guard-secrets: blocked' },
-    { type: 'GENERIC', content: 'Stop hook blocked termination: You edited /app/a.ts' },
+    { type: 'GENERIC', status: 'DONE', content: 'Command exited with code 0.\nCommand output:\ntool call denied by pre-tool hook: guard-secrets: echoed in stdout' },
+    { type: 'GENERIC', status: 'ERROR', content: 'Encountered error in step execution: tool call denied by pre-tool hook: guard-secrets: looks like a private key' },
+    { type: 'GENERIC', status: 'ERROR', content: 'Encountered error in step execution: tool call denied by pre-tool hook: guard-bash: pushing to main directly is not allowed' },
+    { type: 'SYSTEM_MESSAGE', status: 'DONE', content: '<SYSTEM_MESSAGE>\nStop hook blocked termination: You edited /app/a.ts without running tests' },
   ];
   writeFileSync(join(logDir, 'transcript.jsonl'), lines.map(l => JSON.stringify(l)).join('\n'));
 
   const read = createCompanionActivityReader();
   const res = read({ conversationId: convId, appDataDir: dir });
-  assert.equal(res.health.toolErrors, 1);
-  assert.equal(res.health.slowCommands, 1);
-  assert.equal(res.health.slowestMs, 7000);
-  assert.equal(res.health.slowestLabel, 'Run tests');
-  assert.deepEqual(res.health.hookBlocks, { total: 2, bash: 0, secrets: 1, stop: 1 });
+  assert.equal(res.health.hookBlocks.total, 3);
+  assert.equal(res.health.hookBlocks.bash, 1);
+  assert.equal(res.health.hookBlocks.secrets, 1);
+  assert.equal(res.health.hookBlocks.stop, 1);
+  assert.deepEqual(
+    res.health.hookBlocks.items.map(i => ({ kind: i.kind, reason: i.reason })),
+    [
+      { kind: 'stop', reason: 'You edited /app/a.ts without running tests' },
+      { kind: 'bash', reason: 'pushing to main directly is not allowed' },
+      { kind: 'secrets', reason: 'looks like a private key' },
+    ]
+  );
 });
 
 test('searchTranscripts matches cleaned user prompts and edited file paths', t => {
