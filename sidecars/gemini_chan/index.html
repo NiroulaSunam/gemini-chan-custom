@@ -101,6 +101,36 @@
       </details>
     </section>
 
+    <section id="quota-card" class="quota-card surface" aria-labelledby="quota-heading">
+      <header class="quota-header">
+        <h2 id="quota-heading" data-text="Model Quotas">Model Quotas</h2>
+        <span id="plan" class="plan" hidden></span>
+        <button id="refresh" data-label="Refresh Quota" data-title="Refresh Quota" class="icon-button" type="button" title="Refresh quota" aria-label="Refresh quota">↻</button>
+      </header>
+      <p id="quota-message" data-text="Checking quotas…" role="status">Checking quotas…</p>
+      <div id="quota-switch" class="provider-switch" role="group" aria-labelledby="quota-heading" hidden>
+        <button id="view-gemini" type="button" aria-controls="pools" aria-pressed="false">Gemini</button>
+        <button id="view-claude" type="button" aria-controls="pools" aria-pressed="false">Claude &amp; GPT</button>
+      </div>
+      <div id="pools"></div>
+      <template id="quota-row">
+        <button type="button" class="pool" aria-pressed="false">
+          <span class="pool-top">
+            <span class="pool-period"></span>
+            <span class="pool-ring" aria-hidden="true">Ring</span>
+            <span class="pool-value"></span>
+          </span>
+          <span class="quota-meter" aria-hidden="true">
+            <span class="track"><span class="fill"></span></span>
+            <span class="quota-guide" hidden></span>
+          </span>
+          <span class="quota-meta" hidden>
+            <span class="reset"></span><span class="quota-pace" hidden></span>
+          </span>
+        </button>
+      </template>
+    </section>
+
     <section id="api-value-card" class="api-value-card surface" aria-labelledby="api-value-heading">
       <header class="api-value-header">
         <h2 id="api-value-heading" data-text="API-equivalent value">API-equivalent value</h2>
@@ -155,34 +185,35 @@
       <p id="api-value-note" hidden></p>
     </section>
 
-    <section id="quota-card" class="quota-card surface" aria-labelledby="quota-heading">
-      <header class="quota-header">
-        <h2 id="quota-heading" data-text="Model Quotas">Model Quotas</h2>
-        <span id="plan" class="plan" hidden></span>
-        <button id="refresh" data-label="Refresh Quota" data-title="Refresh Quota" class="icon-button" type="button" title="Refresh quota" aria-label="Refresh quota">↻</button>
+    <section id="agents-card" class="companion-card surface" aria-labelledby="agents-heading">
+      <header class="companion-card-header">
+        <h2 id="agents-heading">Active Agents</h2>
+        <span id="agents-count" class="model-badge">0</span>
       </header>
-      <p id="quota-message" data-text="Checking quotas…" role="status">Checking quotas…</p>
-      <div id="quota-switch" class="provider-switch" role="group" aria-labelledby="quota-heading" hidden>
-        <button id="view-gemini" type="button" aria-controls="pools" aria-pressed="false">Gemini</button>
-        <button id="view-claude" type="button" aria-controls="pools" aria-pressed="false">Claude &amp; GPT</button>
+      <p id="agents-empty" class="companion-empty">No subagents spawned in this thread yet.</p>
+      <ul id="agents-list" class="companion-list" hidden></ul>
+    </section>
+
+    <section id="skills-card" class="companion-card surface" aria-labelledby="skills-heading">
+      <header class="companion-card-header">
+        <h2 id="skills-heading">Skill Prompts</h2>
+        <span id="skills-toast" class="companion-toast" role="status" hidden>Copied ✓</span>
+      </header>
+      <div id="skills-list" class="companion-skills-list"></div>
+    </section>
+
+    <section id="files-actions-card" class="companion-card surface" aria-labelledby="files-actions-heading">
+      <header class="companion-card-header">
+        <h2 id="files-actions-heading">Changed Files &amp; Actions</h2>
+        <span id="files-count" class="model-badge">0</span>
+      </header>
+      <div id="quick-actions-row" class="companion-quick-row"></div>
+      <div class="companion-subhead">
+        <span>Touched in this chat</span>
+        <span class="companion-subhead-hint">Click to copy path</span>
       </div>
-      <div id="pools"></div>
-      <template id="quota-row">
-        <button type="button" class="pool" aria-pressed="false">
-          <span class="pool-top">
-            <span class="pool-period"></span>
-            <span class="pool-ring" aria-hidden="true">Ring</span>
-            <span class="pool-value"></span>
-          </span>
-          <span class="quota-meter" aria-hidden="true">
-            <span class="track"><span class="fill"></span></span>
-            <span class="quota-guide" hidden></span>
-          </span>
-          <span class="quota-meta" hidden>
-            <span class="reset"></span><span class="quota-pace" hidden></span>
-          </span>
-        </button>
-      </template>
+      <p id="files-empty" class="companion-empty">No files edited in this conversation yet.</p>
+      <ul id="files-list" class="companion-list companion-files-scroll" hidden></ul>
     </section>
   </main>
 

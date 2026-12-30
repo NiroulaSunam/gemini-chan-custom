@@ -78,19 +78,19 @@ function makeReleaseArchive(version, { extraEntries = [], manifestName = 'gemini
 
 test('releaseArchiveUrl accepts only validated release tags for the repository', () => {
   assert.equal(
-    releaseArchiveUrl('https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/releases/tag/v2.1.1', '2.1.1'),
-    'https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/archive/refs/tags/v2.1.1.tar.gz'
+    releaseArchiveUrl('https://github.com/NiroulaSunam/gemini-chan-custom/releases/tag/v2.1.1', '2.1.1'),
+    'https://github.com/NiroulaSunam/gemini-chan-custom/archive/refs/tags/v2.1.1.tar.gz'
   );
   assert.equal(
-    releaseArchiveUrl('https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/releases/tag/2.1.1', '2.1.1'),
-    'https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/archive/refs/tags/2.1.1.tar.gz'
+    releaseArchiveUrl('https://github.com/NiroulaSunam/gemini-chan-custom/releases/tag/2.1.1', '2.1.1'),
+    'https://github.com/NiroulaSunam/gemini-chan-custom/archive/refs/tags/2.1.1.tar.gz'
   );
   assert.equal(
-    releaseArchiveUrl('https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/releases/tag/v2.1.2', '2.1.1'),
+    releaseArchiveUrl('https://github.com/NiroulaSunam/gemini-chan-custom/releases/tag/v2.1.2', '2.1.1'),
     null
   );
   assert.equal(
-    releaseArchiveUrl('https://evil.example/OrangeOrcaDraws/gemini-chan-antigravity-pet/releases/tag/v2.1.1', '2.1.1'),
+    releaseArchiveUrl('https://evil.example/NiroulaSunam/gemini-chan-custom/releases/tag/v2.1.1', '2.1.1'),
     null
   );
 });
@@ -153,7 +153,7 @@ test('downloadArchiveStream follows allowed GitHub redirects and blocks untruste
       if (url.startsWith('https://github.com/')) {
         const res = new EventEmitter();
         res.statusCode = 302;
-        res.headers = { location: 'https://codeload.github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/tar.gz/refs/tags/v2.1.1' };
+        res.headers = { location: 'https://codeload.github.com/NiroulaSunam/gemini-chan-custom/tar.gz/refs/tags/v2.1.1' };
         res.destroy = () => {};
         cb(res);
       } else {
@@ -167,7 +167,7 @@ test('downloadArchiveStream follows allowed GitHub redirects and blocks untruste
     return req;
   };
   const stream = await downloadArchiveStream(
-    'https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/archive/refs/tags/v2.1.1.tar.gz',
+    'https://github.com/NiroulaSunam/gemini-chan-custom/archive/refs/tags/v2.1.1.tar.gz',
     { get: fakeGet }
   );
   assert.equal(seen.length, 2);
@@ -187,7 +187,7 @@ test('downloadArchiveStream follows allowed GitHub redirects and blocks untruste
     return req;
   };
   await assert.rejects(
-    () => downloadArchiveStream('https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/archive/refs/tags/v2.1.1.tar.gz', { get: evilGet }),
+    () => downloadArchiveStream('https://github.com/NiroulaSunam/gemini-chan-custom/archive/refs/tags/v2.1.1.tar.gz', { get: evilGet }),
     /Blocked archive host/
   );
 });
@@ -209,7 +209,7 @@ test('createUpdateInstaller overlays files safely, preserves .git, transforms Wi
   let releaseDownload;
   const available = {
     version: '2.1.1',
-    releaseUrl: 'https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/releases/tag/v2.1.1'
+    releaseUrl: 'https://github.com/NiroulaSunam/gemini-chan-custom/releases/tag/v2.1.1'
   };
 
   const installer = createUpdateInstaller({
@@ -222,7 +222,7 @@ test('createUpdateInstaller overlays files safely, preserves .git, transforms Wi
     readAvailable: () => available,
     download: async url => {
       downloads++;
-      assert.equal(url, 'https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/archive/refs/tags/v2.1.1.tar.gz');
+      assert.equal(url, 'https://github.com/NiroulaSunam/gemini-chan-custom/archive/refs/tags/v2.1.1.tar.gz');
       await new Promise(resolve => { releaseDownload = resolve; });
       return Readable.from([archive]);
     }

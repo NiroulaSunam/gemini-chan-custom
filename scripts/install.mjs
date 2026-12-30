@@ -6,10 +6,8 @@ import { desktopLauncherPath, desktopRuntimeDir, readJson, readRegularText, with
 
 const defaultSource = fileURLToPath(new URL('..', import.meta.url));
 const packageFiles = [
-  'plugin.json', 'hooks.json', 'package.json', 'LICENSE',
-  'README.md', 'README.zh-CN.md', 'README.zh-TW.md', 'README.ja.md', 'README.ko.md', 'README.vi.md',
-  'scripts', 'sidecars', 'desktop', 'assets', 'tests',
-  'docs/images/x-demo-54s.webp', 'docs/images/states-showcase.png'
+  'plugin.json', 'hooks.json', 'package.json', 'LICENSE', 'README.md',
+  'scripts', 'sidecars', 'desktop', 'assets', 'tests'
 ];
 const excluded = new Set(['.git', '.DS_Store', '.runtime', 'node_modules']);
 const usage = 'Usage: node scripts/install.mjs [--t3-code | --no-t3-code] [--register-config <config-dir> ...]';

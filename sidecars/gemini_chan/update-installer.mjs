@@ -6,7 +6,7 @@ import { createGunzip } from 'node:zlib';
 import { desktopLauncherPath, desktopRuntimeDir, readJson, readRegularText, runtimeDataDirectory, writeAtomic, writeJson } from '../../scripts/runtime-paths.mjs';
 import { compareVersions } from './update-checker.mjs';
 
-const defaultRepository = 'OrangeOrcaDraws/gemini-chan-antigravity-pet';
+const defaultRepository = 'NiroulaSunam/gemini-chan-custom';
 const defaultInstallDir = fileURLToPath(new URL('../..', import.meta.url));
 const manifestPathFor = dir => join(dir, 'plugin.json');
 const excluded = new Set(['.git', '.github', '.DS_Store', '.runtime', 'node_modules']);

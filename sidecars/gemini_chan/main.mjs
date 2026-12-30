@@ -22,6 +22,7 @@ import {
   readJson, readRegularText, setUnifiedConfig, settingsPath, sidecarPosePath, toggleDesktopMask, withFileLock, writeAtomic, writeContextSnapshot, writeJson
 } from '../../scripts/runtime-paths.mjs';
 import { createContextSource } from './context.mjs';
+import { createCompanionActivityReader } from './companion-activity.mjs';
 import { createConversationBubbles, createPetPokes, createSleepTaps, isPetting, isWorking } from './interactions.mjs';
 import { createClipPlayback, createHookOneShots, createIdleCycle, createSleepEdges, oneShotMs } from './idle.mjs';
 import { readRoutedAsset } from './video-assets.mjs';
@@ -152,6 +153,7 @@ let preferences = {
   petCount: Number.isSafeInteger(saved?.petCount) && saved.petCount >= 0 ? saved.petCount : 0
 };
 const contextSource = createContextSource({ pollMs: 750 });
+const readCompanionActivity = createCompanionActivityReader();
 const cycleApiValue = createCycleApiValueReader({
   findBrains: () => {
     const scoped = findHostAppDataDir();
@@ -471,6 +473,13 @@ function snapshot(data, now = Date.now(), announceEvents = true, context) {
     update: updates.available(presentation.checkUpdates),
     ...(updateInstall ? { updateInstall } : {}),
     context,
+    companionActivity: readCompanionActivity({
+      conversationId: conversation,
+      appDataDir: hook?.appDataDir ?? hostAppDataDir,
+      hook,
+      activeCount,
+      now
+    }),
     apiValue, activeProvider,
     apiCycleId,
     apiValueCycle: apiCycleId && cycleApiValue.read(

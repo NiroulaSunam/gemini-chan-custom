@@ -54,23 +54,23 @@ test('plugin metadata and sidecar entry point match the native schemas', () => {
   const plugin = read('plugin.json');
   assert.equal(plugin.$schema, 'https://antigravity.google/schemas/v1/plugin.json');
   assert.equal(plugin.name, 'gemini-chan');
-  assert.equal(plugin.displayName, 'Gemini-chan');
+  assert.equal(plugin.displayName, 'Gemini-chan Custom');
   assert.equal(plugin.version, '2.2.0');
-  assert.match(plugin.description, /English \/ 简体中文 \/ 繁體中文 \/ 日本語/);
+  assert.match(plugin.description, /Active Agents monitor.*Skill Prompts/);
   assert.equal(read('package.json').version, plugin.version);
   assert.equal(read('desktop/package.json').version, plugin.version);
   const desktopLock = read('desktop/package-lock.json');
   assert.equal(desktopLock.version, plugin.version);
   assert.equal(desktopLock.packages[''].version, plugin.version);
   assert.equal(plugin.logo, 'assets/logo.png');
-  assert.deepEqual(plugin.author, { name: 'OrangeOrcaDraws', url: 'https://x.com/OrangeOrcaDraws' });
-  assert.match(plugin.repository, /^https:\/\/github.com\//);
+  assert.deepEqual(plugin.author, { name: 'Sunam Niroula', url: 'https://github.com/NiroulaSunam' });
+  assert.equal(plugin.repository, 'https://github.com/NiroulaSunam/gemini-chan-custom');
   assert.equal(plugin.suggestedPrompts.length, 3);
   assert.ok(plugin.suggestedPrompts.every(prompt => typeof prompt === 'string' && prompt.trim()));
 
   const sidecar = read('sidecars/gemini_chan/sidecar.json');
   assert.equal(sidecar.command, 'node');
-  assert.match(sidecar.description, /English \/ 简体中文 \/ 繁體中文 \/ 日本語/);
+  assert.match(sidecar.description, /Active Agents monitor.*Skill Prompts/);
   assert.deepEqual(sidecar.args, ['--disable-warning=ExperimentalWarning', 'main.mjs']);
   assert.equal(sidecar.has_web_ui, true);
   assert.equal(sidecar.agent_permissions.allows_user_interactions, false);
@@ -1692,13 +1692,7 @@ test('installer copies plugin and desktop sources without Electron dependencies'
   assert.ok(existsSync(join(installed, 'desktop/main.mjs')));
   assert.ok(existsSync(join(installed, 'scripts/context-engine.mjs')));
   assert.ok(existsSync(join(installed, 'scripts/context-display.mjs')));
-  for (const readme of ['README.md', 'README.zh-CN.md', 'README.zh-TW.md', 'README.ja.md', 'README.ko.md', 'README.vi.md']) {
-    assert.deepEqual(readFileSync(join(installed, readme)), readFileSync(join(root, readme)));
-  }
-  for (const file of ['x-demo-54s.webp', 'states-showcase.png']) {
-    const relative = join('docs', 'images', file);
-    assert.deepEqual(readFileSync(join(installed, relative)), readFileSync(join(root, relative)));
-  }
+  assert.deepEqual(readFileSync(join(installed, 'README.md')), readFileSync(join(root, 'README.md')));
   assert.equal(existsSync(join(installed, 'desktop/node_modules')), false);
   assert.deepEqual(readdirSync(join(installed, 'assets/videos')), readdirSync(join(root, 'assets/videos')));
   const registration = readJson(join(runtime, 'desktop-launcher.json'));
@@ -5081,7 +5075,7 @@ test('sidebar renders desktop control and update preferences and wires their act
   const timeoutCallbacks = new Map();
   const update = {
     version: '1.0.4', releaseUrl: releaseFixture('v1.0.4').html_url,
-    command: 'agy plugin install https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet'
+    command: 'agy plugin install https://github.com/NiroulaSunam/gemini-chan-custom'
   };
   const meterNow = +new Date(2026, 11, 9, 12);
   const resetTime = new Date(2026, 11, 15, 20).toISOString();
@@ -5500,7 +5494,7 @@ test('sidebar renders desktop control and update preferences and wires their act
 
 const releaseFixture = tag => ({
   tag_name: tag,
-  html_url: 'https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/releases/tag/' + tag,
+  html_url: 'https://github.com/NiroulaSunam/gemini-chan-custom/releases/tag/' + tag,
   draft: false,
   prerelease: false
 });
@@ -5635,14 +5629,14 @@ test('sidecar update routes keep checks anonymous, respect the persisted switch,
     const nextVersion = [major, minor, patch + 1].join('.');
     globalThis.mockRelease = {
       tag_name: 'v' + nextVersion,
-      html_url: 'https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet/releases/tag/v' + nextVersion,
+      html_url: 'https://github.com/NiroulaSunam/gemini-chan-custom/releases/tag/v' + nextVersion,
       draft: false, prerelease: false
     };
     assert.deepEqual(await (await check()).json(), { status: 'available', version: nextVersion });
     assert.equal(state().update, null);
     assert.equal(releaseRequests.length, 1);
     const [{ url, options }] = releaseRequests;
-    assert.equal(url, 'https://api.github.com/repos/OrangeOrcaDraws/gemini-chan-antigravity-pet/releases/latest');
+    assert.equal(url, 'https://api.github.com/repos/NiroulaSunam/gemini-chan-custom/releases/latest');
     assert.deepEqual(options.headers, {
       Accept: 'application/vnd.github+json', 'User-Agent': 'Gemini-chan-update-check'
     });

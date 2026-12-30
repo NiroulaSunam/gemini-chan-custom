@@ -1,18 +1,18 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "gemini-chan",
-  "displayName": "Gemini-chan",
+  "displayName": "Gemini-chan Custom",
   "version": "2.2.0",
-  "description": "Gemini-chan and Claude-chan for Antigravity. Switch companions with your model, track context and quotas, and see estimated API costs and cache savings in the sidebar. Optional floating desktop pet and rings. English / 简体中文 / 繁體中文 / 日本語 / 한국어 / Bahasa Indonesia.",
+  "description": "Custom Gemini-chan & Claude-chan companion for Antigravity with Model Quotas priority layout, live Active Agents monitor, curated Skill Prompts, Changed Files & Quick Actions, API-equivalent cost tracking, and optional floating desktop pet.",
   "logo": "assets/logo.png",
   "author": {
-    "name": "OrangeOrcaDraws",
-    "url": "https://x.com/OrangeOrcaDraws"
+    "name": "Sunam Niroula",
+    "url": "https://github.com/NiroulaSunam"
   },
-  "repository": "https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet",
+  "repository": "https://github.com/NiroulaSunam/gemini-chan-custom",
   "suggestedPrompts": [
-    "How do I open the Gemini-chan sidebar and floating desktop pet?",
-    "How do I switch between Gemini-chan and Claude-chan or follow the current model?",
-    "How do I change the API estimate period and bind the desktop Quota ring independently?"
+    "How do I open the Gemini-chan Custom sidebar and floating desktop pet?",
+    "How do I use the Active Agents monitor, Changed Files list, and curated Skill Prompts?",
+    "How do I bind the desktop Model Quota and Context rings independently?"
   ]
 }

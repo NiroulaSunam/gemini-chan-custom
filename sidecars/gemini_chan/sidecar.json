@@ -3,7 +3,7 @@
   "args": ["--disable-warning=ExperimentalWarning", "main.mjs"],
   "restart_policy": "always",
   "display_name": "Gemini-chan",
-  "description": "Gemini-chan and Claude-chan for Antigravity. Switch companions with your model, track context and quotas, and see estimated API costs and cache savings in the sidebar. Optional floating desktop pet and rings. English / 简体中文 / 繁體中文 / 日本語.",
+  "description": "Custom Gemini-chan & Claude-chan companion for Antigravity with Model Quotas priority layout, live Active Agents monitor, curated Skill Prompts, Changed Files & Quick Actions, API-equivalent cost tracking, and optional floating desktop pet.",
   "has_web_ui": true,
   "agent_permissions": {
     "allows_user_interactions": false

@@ -632,6 +632,7 @@ function render(snapshot) {
       snapshot.display?.showAllModelQuotas) quotaPreview = undefined;
   updateQuota(quota, snapshot.quotaSelection, snapshot.display?.showSidecarDesktopControls !== false);
   renderQuotaView(snapshot);
+  renderCompanionActivity(snapshot.companionActivity);
 }
 
 $('desktop-setup').addEventListener('click', async () => {
@@ -1282,10 +1283,211 @@ async function start() {
       actionButtons.set(action.id, { button, text });
     }
     watchPanelVisibility();
+    initSkillPresets();
+    initQuickActions();
     void spriteUrl(fallbackFrame ?? defaultIdleFrame);
     void poll();
   } catch {
     showNotice('Gemini-chan could not load its actions. Reopen the panel to try again.');
+  }
+}
+
+const DEFAULT_SKILL_PRESETS = [
+  { id: 'plan-feature', label: 'Plan feature', skill: 'plan-feature', prompt: 'Use the plan-feature skill (include the architecture & failure-mode check) before editing: ' },
+  { id: 'work-issue', label: 'Work issue', skill: 'work-issue', prompt: 'Use the work-issue skill to work GitHub issue #' },
+  { id: 'test-driven-development', label: 'TDD cycle', skill: 'test-driven-development', prompt: 'Use the test-driven-development skill: write one failing test first, watch it fail, then implement the minimum fix.' },
+  { id: 'debug-error', label: 'Debug error', skill: 'debug-error', prompt: 'Use the debug-error skill to find the root cause before changing code: ' },
+  { id: 'systematic-debugging', label: 'Deep debug', skill: 'systematic-debugging', prompt: 'Use the systematic-debugging skill to reproduce, trace backward to the root cause, and fix once: ' },
+  { id: 'verify', label: 'Verify & runtime', skill: 'verify', prompt: 'Use the verify skill to run real checks and empirical runtime proof, then report exact pass/fail results.' },
+  { id: 'review-changes', label: 'Review changes', skill: 'review-changes', prompt: 'Use the review-changes skill to review my uncommitted changes for bugs, edge cases, and regressions.' },
+  { id: 'multi-eye-review', label: 'Multi-eye review', skill: 'multi-eye-review', prompt: 'Use the multi-eye-review skill to review this risky diff independently from every angle before committing.' },
+  { id: 'security-audit', label: 'Security audit', skill: 'security-audit', prompt: 'Use the security-audit skill to audit my changes for OWASP, NoSQL injection, tenant-isolation, and JWT/webhook issues with exploit proof.' },
+  { id: 'explain-code', label: 'Explain code', skill: 'explain-code', prompt: 'Use the explain-code skill to walk me through what changed in this thread and why it is built this way.' },
+  { id: 'teach-mode', label: 'Teach mode', skill: 'teach-mode', prompt: 'Use the teach-mode skill to help me learn this step by step with check-in questions (defensive/educational).' },
+  { id: 'project-init', label: 'Project init', skill: 'project-init', prompt: 'Use the project-init skill to set up AGENTS.md, FEATURE-MAP.md, CI, and PR template for this repo.' },
+  { id: 'commit-and-pr', label: 'Commit & PR', skill: 'commit-and-pr', prompt: 'Use the commit-and-pr skill to verify, commit on a branch, and open a Draft PR.' },
+];
+
+const QUICK_DEV_ACTIONS = [
+  { icon: '≡', label: 'Diff', prompt: 'Summarize all uncommitted changes in this repo concisely.' },
+  { icon: '✓', label: 'Verify', prompt: 'Use the verify skill to run real checks and empirical runtime proof.' },
+  { icon: '✦', label: 'Explain', prompt: 'Use the explain-code skill to explain what changed in this conversation and why.' },
+  { icon: '↻', label: 'Handoff', prompt: 'Use agent-token-saver to write a concise 5-line session handoff (goal, done, next step, key files, open questions) so I can resume cleanly in a fresh thread.' },
+];
+
+let skillsToastTimer;
+
+async function copyTextToClipboard(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function flashSkillsToast(message = 'Copied ✓') {
+  const el = $('skills-toast');
+  if (!el) return;
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(skillsToastTimer);
+  skillsToastTimer = setTimeout(() => { el.hidden = true; }, 1600);
+}
+
+function initSkillPresets() {
+  const container = $('skills-list');
+  if (!container) return;
+  container.replaceChildren();
+  for (const item of DEFAULT_SKILL_PRESETS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'companion-skill-btn';
+    btn.title = item.prompt;
+
+    const lbl = document.createElement('span');
+    lbl.className = 'companion-skill-label';
+    lbl.textContent = item.label;
+    btn.append(lbl);
+
+    if (item.skill) {
+      const tag = document.createElement('span');
+      tag.className = 'companion-skill-tag';
+      tag.textContent = '$' + item.skill;
+      btn.append(tag);
+    }
+
+    btn.addEventListener('click', async () => {
+      const ok = await copyTextToClipboard(item.prompt);
+      flashSkillsToast(ok ? 'Copied ✓' : 'Copy failed');
+    });
+
+    container.append(btn);
+  }
+}
+
+function initQuickActions() {
+  const row = $('quick-actions-row');
+  if (!row) return;
+  row.replaceChildren();
+  for (const action of QUICK_DEV_ACTIONS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'companion-quick-btn';
+    btn.textContent = `${action.icon} ${action.label}`;
+    btn.title = action.prompt;
+    btn.addEventListener('click', async () => {
+      const ok = await copyTextToClipboard(action.prompt);
+      const orig = `${action.icon} ${action.label}`;
+      btn.textContent = ok ? 'Copied ✓' : 'Failed';
+      setTimeout(() => { btn.textContent = orig; }, 1400);
+    });
+    row.append(btn);
+  }
+}
+
+let lastActivityKey = '';
+function renderCompanionActivity(activity) {
+  const agents = Array.isArray(activity?.agents) ? activity.agents : [];
+  const files = Array.isArray(activity?.files) ? activity.files : [];
+  const key = JSON.stringify({ agents, files });
+  if (key === lastActivityKey) return;
+  lastActivityKey = key;
+
+  const workingCount = agents.filter(a => a.status === 'working').length;
+  setText('agents-count', workingCount ? `${workingCount} active · ${agents.length}` : String(agents.length));
+  const agentsEmpty = $('agents-empty');
+  const agentsList = $('agents-list');
+  if (agentsEmpty && agentsList) {
+    agentsEmpty.hidden = agents.length > 0;
+    agentsList.hidden = agents.length === 0;
+    agentsList.replaceChildren();
+    for (const agent of agents) {
+      const li = document.createElement('li');
+      li.className = 'companion-agent-row';
+      li.title = agent.prompt || agent.role;
+
+      const main = document.createElement('div');
+      main.className = 'companion-agent-main';
+      const dot = document.createElement('span');
+      dot.className = 'companion-dot';
+      dot.dataset.status = agent.status || 'done';
+      const role = document.createElement('span');
+      role.className = 'companion-agent-role';
+      role.textContent = agent.role;
+      main.append(dot, role);
+
+      const meta = document.createElement('span');
+      meta.className = 'companion-agent-meta';
+      const modelShort = agent.model && agent.model !== 'inherit' ? agent.model : agent.typeName;
+      meta.textContent = `${modelShort} · ${agent.status === 'working' ? 'Working' : agent.status === 'error' ? 'Error' : 'Done'}`;
+
+      li.append(main, meta);
+      agentsList.append(li);
+    }
+  }
+
+  setText('files-count', String(files.length));
+  const filesEmpty = $('files-empty');
+  const filesList = $('files-list');
+  if (filesEmpty && filesList) {
+    filesEmpty.hidden = files.length > 0;
+    filesList.hidden = files.length === 0;
+    filesList.replaceChildren();
+    for (const file of files) {
+      const li = document.createElement('li');
+      li.className = 'companion-file-row';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'companion-file-btn';
+      btn.title = 'Click to copy path: ' + file.path;
+
+      const info = document.createElement('span');
+      info.className = 'companion-file-info';
+      const name = document.createElement('span');
+      name.className = 'companion-file-name';
+      name.textContent = file.name;
+      const dir = document.createElement('span');
+      dir.className = 'companion-file-dir';
+      dir.textContent = file.dir;
+      info.append(name, dir);
+
+      const badges = document.createElement('span');
+      badges.className = 'companion-file-badges';
+      const pill = document.createElement('span');
+      pill.className = 'companion-action-pill';
+      pill.dataset.kind = file.action === 'write' ? 'write' : 'edit';
+      pill.textContent = file.action === 'write' ? 'NEW' : 'EDIT';
+      const edits = document.createElement('span');
+      edits.className = 'companion-file-edits';
+      edits.textContent = `×${file.edits}`;
+      badges.append(pill, edits);
+
+      btn.append(info, badges);
+      btn.addEventListener('click', async () => {
+        const ok = await copyTextToClipboard(file.path);
+        const prev = edits.textContent;
+        edits.textContent = ok ? 'Copied ✓' : prev;
+        setTimeout(() => { edits.textContent = prev; }, 1200);
+      });
+
+      li.append(btn);
+      filesList.append(li);
+    }
   }
 }
 
