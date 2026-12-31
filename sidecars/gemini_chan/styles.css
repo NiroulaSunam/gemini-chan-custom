@@ -1184,107 +1184,23 @@ h1 span { color: var(--accent); }
   color: var(--gc-muted);
   white-space: nowrap;
 }
-.companion-file-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 9px;
-  border-radius: 9px;
-  background: var(--inset);
-  border: 1px solid var(--surface-line);
-  font-size: 11px;
-  transition: border-color .15s ease, background .15s ease;
-}
-.companion-files-scroll {
-  max-height: 220px;
-  overflow-y: auto;
-  padding-right: 2px;
-}
-.companion-subhead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 2px 0 6px;
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  color: var(--gc-muted);
-}
-.companion-subhead-hint {
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  opacity: .8;
-}
-.companion-file-info {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1;
-}
-.companion-file-name {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.companion-file-dir {
-  font-size: 10px;
-  color: var(--gc-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.companion-file-badges {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-.companion-action-pill {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--brand, #4285f4) 15%, transparent);
-  color: var(--accent);
-}
-.companion-action-pill[data-kind="write"] {
-  background: color-mix(in srgb, var(--system, #34a853) 16%, transparent);
-  color: var(--system, #34a853);
-}
-.companion-file-edits {
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  color: var(--gc-muted);
-}
-.companion-file-btn {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-}
-.companion-file-row:hover {
-  border-color: color-mix(in srgb, var(--brand, #4285f4) 50%, var(--surface-line));
-  background: color-mix(in srgb, var(--brand, #4285f4) 6%, var(--inset));
-}
 .companion-skills-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
+}
+.companion-skills-group-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--gc-muted);
+  padding: 2px 2px 1px;
+}
+.companion-skills-sep {
+  border: 0;
+  border-top: 1px solid var(--surface-line);
+  margin: 5px 0 3px;
 }
 .companion-skill-btn {
   width: 100%;
@@ -1292,11 +1208,11 @@ h1 span { color: var(--accent); }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 9px;
-  border-radius: 9px;
+  padding: 4px 8px;
+  border-radius: 8px;
   background: var(--inset);
   border: 1px solid var(--surface-line);
-  font-size: 11px;
+  font-size: 10.5px;
   text-align: left;
   transition: border-color .15s ease, background .15s ease;
 }
@@ -1312,38 +1228,13 @@ h1 span { color: var(--accent); }
 }
 .companion-skill-tag {
   font-size: 10px;
-  padding: 1px 7px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  padding: 1px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--brand, #4285f4) 14%, transparent);
   color: var(--accent);
   white-space: nowrap;
   flex-shrink: 0;
-}
-.companion-quick-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
-  margin-bottom: 10px;
-}
-.companion-quick-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px 6px;
-  border-radius: 8px;
-  border: 1px solid var(--surface-line);
-  background: var(--inset);
-  font-size: 10.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: border-color .15s ease, background .15s ease;
-}
-.companion-quick-btn:hover {
-  border-color: color-mix(in srgb, var(--brand, #4285f4) 55%, var(--surface-line));
-  background: color-mix(in srgb, var(--brand, #4285f4) 8%, var(--inset));
 }
 .context-handoff {
   margin-top: 6px;
