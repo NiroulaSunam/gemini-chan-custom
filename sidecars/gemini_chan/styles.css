@@ -253,15 +253,15 @@ h1 span { color: var(--accent); }
 .studio {
   position: relative;
   /* Interactive speech can appear even with automatic bubbles off.
-     Reserve two compact lines, padding and tail independently of quote visibility. */
-  --speech-space: calc(2 * 17px + 12px);
+     Reserve three lines, padding and tail independently of quote visibility. */
+  --speech-space: calc(3 * 19px + 10px + 10px);
   flex: 1 0 auto;
-  min-height: 164px;
-  max-height: max(215px, 76cqw);
+  min-height: 227px;
+  max-height: max(340px, 110cqw);
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--speech-space) 10px 6px;
+  padding: var(--speech-space) 10px 8px;
   overflow: clip;
   border-radius: 23px 23px 18px 18px;
   background:
@@ -288,11 +288,11 @@ h1 span { color: var(--accent); }
   display: flex;
   align-items: center;
   max-width: min(calc(100% - 16px), 300px);
-  min-height: 28px;
+  min-height: 32px;
   margin: 0;
-  padding: 4px 11px;
-  font-size: 13px;
-  line-height: 17px;
+  padding: 5px 13px;
+  font-size: 15px;
+  line-height: 19px;
   pointer-events: auto;
   cursor: pointer;
   z-index: 2;
@@ -300,7 +300,7 @@ h1 span { color: var(--accent); }
 .studio .quote-line {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
 }
 
@@ -424,9 +424,9 @@ h1 span { color: var(--accent); }
   position: relative;
   isolation: isolate;
   display: grid;
-  flex: 1 0 100px;
-  min-height: 100px;
-  max-height: 60cqw;
+  flex: 1 0 132px;
+  min-height: 132px;
+  max-height: 84cqw;
   margin-block: auto;
   width: 100%;
   max-width: 100%;
