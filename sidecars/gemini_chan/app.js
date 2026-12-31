@@ -1309,7 +1309,6 @@ async function start() {
     }
     watchPanelVisibility();
     initSkillPresets();
-    initQuickActions();
     initContextHandoff();
     initOpenCodeToggle();
     initChatSearch();
@@ -1320,27 +1319,25 @@ async function start() {
   }
 }
 
-const DEFAULT_SKILL_PRESETS = [
-  { id: 'plan-feature', label: 'Plan feature', skill: 'plan-feature', prompt: 'Use the plan-feature skill (include the architecture & failure-mode check) before editing: ' },
-  { id: 'work-issue', label: 'Work issue', skill: 'work-issue', prompt: 'Use the work-issue skill to work GitHub issue #' },
-  { id: 'test-driven-development', label: 'TDD cycle', skill: 'test-driven-development', prompt: 'Use the test-driven-development skill: write one failing test first, watch it fail, then implement the minimum fix.' },
-  { id: 'debug-error', label: 'Debug error', skill: 'debug-error', prompt: 'Use the debug-error skill to find the root cause before changing code: ' },
-  { id: 'systematic-debugging', label: 'Deep debug', skill: 'systematic-debugging', prompt: 'Use the systematic-debugging skill to reproduce, trace backward to the root cause, and fix once: ' },
-  { id: 'verify', label: 'Verify & runtime', skill: 'verify', prompt: 'Use the verify skill to run real checks and empirical runtime proof, then report exact pass/fail results.' },
-  { id: 'review-changes', label: 'Review changes', skill: 'review-changes', prompt: 'Use the review-changes skill to review my uncommitted changes for bugs, edge cases, and regressions.' },
-  { id: 'multi-eye-review', label: 'Multi-eye review', skill: 'multi-eye-review', prompt: 'Use the multi-eye-review skill to review this risky diff independently from every angle before committing.' },
-  { id: 'security-audit', label: 'Security audit', skill: 'security-audit', prompt: 'Use the security-audit skill to audit my changes for OWASP, NoSQL injection, tenant-isolation, and JWT/webhook issues with exploit proof.' },
-  { id: 'explain-code', label: 'Explain code', skill: 'explain-code', prompt: 'Use the explain-code skill to walk me through what changed in this thread and why it is built this way.' },
-  { id: 'teach-mode', label: 'Teach mode', skill: 'teach-mode', prompt: 'Use the teach-mode skill to help me learn this step by step with check-in questions (defensive/educational).' },
-  { id: 'project-init', label: 'Project init', skill: 'project-init', prompt: 'Use the project-init skill to set up AGENTS.md, FEATURE-MAP.md, CI, and PR template for this repo.' },
-  { id: 'commit-and-pr', label: 'Commit & PR', skill: 'commit-and-pr', prompt: 'Use the commit-and-pr skill to verify, commit on a branch, and open a Draft PR.' },
+const CORE_WORKFLOW_SKILLS = [
+  { label: '1. Project init', skill: 'project-init', hint: 'Once per repo: AGENTS.md, FEATURE-MAP.md, CI, PR template.' },
+  { label: '2. Plan feature', skill: 'plan-feature', hint: 'Auto-grills ambiguities, checks architecture, writes plan before editing.' },
+  { label: '3. TDD cycle', skill: 'test-driven-development', hint: 'Failing test first, watch it fail, minimum fix, refactor.' },
+  { label: '4. Verify & QA', skill: 'verify', hint: 'Typecheck, lint, tests, build + browser QA checklist for UI changes.' },
+  { label: '5. Review', skill: 'review-changes', hint: 'Review your diff or verify incoming PR/AI review comments.' },
+  { label: '6. Commit & PR', skill: 'commit-and-pr', hint: 'Verify, stage by name, Conventional Commit, push, Draft PR.' },
+  { label: '7. Correct', skill: 'correct', hint: 'Post-mortem: root cause → permanent guardrail → lessons learned.' },
 ];
 
-const QUICK_DEV_ACTIONS = [
-  { icon: '≡', label: 'Diff', prompt: 'Summarize all uncommitted changes in this repo concisely.' },
-  { icon: '✓', label: 'Verify', prompt: 'Use the verify skill to run real checks and empirical runtime proof.' },
-  { icon: '✦', label: 'Explain', prompt: 'Use the explain-code skill to explain what changed in this conversation and why.' },
-  { icon: '↻', label: 'Handoff', prompt: 'Use agent-token-saver to write a concise 5-line session handoff (goal, done, next step, key files, open questions) so I can resume cleanly in a fresh thread.' },
+const ON_DEMAND_SKILLS = [
+  { label: 'Explain code', skill: 'explain-code', hint: 'Vertical-slice trace (UI → API → auth → DB) + engineering vocabulary.' },
+  { label: 'Teach mode', skill: 'teach-mode', hint: 'Step-by-step study mode with check-in questions.' },
+  { label: 'Work issue', skill: 'work-issue', hint: 'Run a GitHub issue end-to-end with approval gates.' },
+  { label: 'Debug error', skill: 'debug-error', hint: 'Quick path: read error, reproduce, one hypothesis, fix cause.' },
+  { label: 'Deep debug', skill: 'systematic-debugging', hint: 'Flaky or deep bugs: reproduce, trace root cause, fix once.' },
+  { label: 'UI review', skill: 'ui-review', hint: 'Next.js/Tailwind hierarchy, states, a11y, mobile, anti-AI-slop.' },
+  { label: 'Multi-eye', skill: 'multi-eye-review', hint: 'Multi-pass review for auth, payments, migrations, shared state.' },
+  { label: 'Security audit', skill: 'security-audit', hint: 'Read-only OWASP/NoSQL/tenant-isolation audit with exploit gate.' },
 ];
 
 let skillsToastTimer;
@@ -1377,54 +1374,50 @@ function flashSkillsToast(message = 'Copied ✓') {
   skillsToastTimer = setTimeout(() => { el.hidden = true; }, 1600);
 }
 
+function createSkillButton(item) {
+  const command = '/' + item.skill;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'companion-skill-btn';
+  btn.title = `${command} — ${item.hint}`;
+
+  const lbl = document.createElement('span');
+  lbl.className = 'companion-skill-label';
+  lbl.textContent = item.label;
+
+  const tag = document.createElement('span');
+  tag.className = 'companion-skill-tag';
+  tag.textContent = command;
+
+  btn.append(lbl, tag);
+  btn.addEventListener('click', async () => {
+    const ok = await copyTextToClipboard(command);
+    flashSkillsToast(ok ? `Copied ${command}` : 'Copy failed');
+  });
+  return btn;
+}
+
+function appendSkillGroupLabel(container, text) {
+  const label = document.createElement('div');
+  label.className = 'companion-skills-group-label';
+  label.textContent = text;
+  container.append(label);
+}
+
 function initSkillPresets() {
   const container = $('skills-list');
   if (!container) return;
   container.replaceChildren();
-  for (const item of DEFAULT_SKILL_PRESETS) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'companion-skill-btn';
-    btn.title = item.prompt;
-
-    const lbl = document.createElement('span');
-    lbl.className = 'companion-skill-label';
-    lbl.textContent = item.label;
-    btn.append(lbl);
-
-    if (item.skill) {
-      const tag = document.createElement('span');
-      tag.className = 'companion-skill-tag';
-      tag.textContent = '$' + item.skill;
-      btn.append(tag);
-    }
-
-    btn.addEventListener('click', async () => {
-      const ok = await copyTextToClipboard(item.prompt);
-      flashSkillsToast(ok ? 'Copied ✓' : 'Copy failed');
-    });
-
-    container.append(btn);
+  appendSkillGroupLabel(container, 'Core Workflow');
+  for (const item of CORE_WORKFLOW_SKILLS) {
+    container.append(createSkillButton(item));
   }
-}
-
-function initQuickActions() {
-  const row = $('quick-actions-row');
-  if (!row) return;
-  row.replaceChildren();
-  for (const action of QUICK_DEV_ACTIONS) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'companion-quick-btn';
-    btn.textContent = `${action.icon} ${action.label}`;
-    btn.title = action.prompt;
-    btn.addEventListener('click', async () => {
-      const ok = await copyTextToClipboard(action.prompt);
-      const orig = `${action.icon} ${action.label}`;
-      btn.textContent = ok ? 'Copied ✓' : 'Failed';
-      setTimeout(() => { btn.textContent = orig; }, 1400);
-    });
-    row.append(btn);
+  const sep = document.createElement('hr');
+  sep.className = 'companion-skills-sep';
+  container.append(sep);
+  appendSkillGroupLabel(container, 'On-Demand');
+  for (const item of ON_DEMAND_SKILLS) {
+    container.append(createSkillButton(item));
   }
 }
 
@@ -1432,9 +1425,8 @@ let lastActivityKey = '';
 let hooksListExpanded = false;
 function renderCompanionActivity(activity) {
   const agents = Array.isArray(activity?.agents) ? activity.agents : [];
-  const files = Array.isArray(activity?.files) ? activity.files : [];
   const health = activity?.health ?? null;
-  const key = JSON.stringify({ agents, files, health });
+  const key = JSON.stringify({ agents, health });
   if (key === lastActivityKey) return;
   lastActivityKey = key;
 
@@ -1512,58 +1504,9 @@ function renderCompanionActivity(activity) {
       agentsList.append(li);
     }
   }
-
-  setText('files-count', String(files.length));
-  const filesEmpty = $('files-empty');
-  const filesList = $('files-list');
-  if (filesEmpty && filesList) {
-    filesEmpty.hidden = files.length > 0;
-    filesList.hidden = files.length === 0;
-    filesList.replaceChildren();
-    for (const file of files) {
-      const li = document.createElement('li');
-      li.className = 'companion-file-row';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'companion-file-btn';
-      btn.title = 'Click to copy path: ' + file.path;
-
-      const info = document.createElement('span');
-      info.className = 'companion-file-info';
-      const name = document.createElement('span');
-      name.className = 'companion-file-name';
-      name.textContent = file.name;
-      const dir = document.createElement('span');
-      dir.className = 'companion-file-dir';
-      dir.textContent = file.dir;
-      info.append(name, dir);
-
-      const badges = document.createElement('span');
-      badges.className = 'companion-file-badges';
-      const pill = document.createElement('span');
-      pill.className = 'companion-action-pill';
-      pill.dataset.kind = file.action === 'write' ? 'write' : 'edit';
-      pill.textContent = file.action === 'write' ? 'NEW' : 'EDIT';
-      const edits = document.createElement('span');
-      edits.className = 'companion-file-edits';
-      edits.textContent = `×${file.edits}`;
-      badges.append(pill, edits);
-
-      btn.append(info, badges);
-      btn.addEventListener('click', async () => {
-        const ok = await copyTextToClipboard(file.path);
-        const prev = edits.textContent;
-        edits.textContent = ok ? 'Copied ✓' : prev;
-        setTimeout(() => { edits.textContent = prev; }, 1200);
-      });
-
-      li.append(btn);
-      filesList.append(li);
-    }
-  }
 }
 
-const HANDOFF_PROMPT = 'Use agent-token-saver to write a concise 5-line session handoff (goal, done, next step, key files, open questions) so I can resume cleanly in a fresh thread.';
+const HANDOFF_PROMPT = 'Use the agent-token-saver skill to write a structured session handoff (Goal, Done, Next step, Key files, Open risks/decisions) so I can resume cleanly in a fresh thread.';
 
 function initContextHandoff() {
   const btn = $('context-handoff-btn');

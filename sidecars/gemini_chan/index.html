@@ -104,6 +104,14 @@
       </details>
     </section>
 
+    <section id="skills-card" class="companion-card surface" aria-labelledby="skills-heading">
+      <header class="companion-card-header">
+        <h2 id="skills-heading">Skills</h2>
+        <span id="skills-toast" class="companion-toast" role="status" hidden>Copied ✓</span>
+      </header>
+      <div id="skills-list" class="companion-skills-list"></div>
+    </section>
+
     <section id="quota-card" class="quota-card surface" aria-labelledby="quota-heading">
       <header class="quota-header">
         <h2 id="quota-heading" data-text="Model Quotas">Model Quotas</h2>
@@ -207,28 +215,6 @@
         <button id="health-hooks" type="button" class="health-pill" data-tone="accent" aria-expanded="false" aria-controls="health-hooks-list"></button>
         <ul id="health-hooks-list" class="health-hooks-list" hidden></ul>
       </div>
-    </section>
-
-    <section id="skills-card" class="companion-card surface" aria-labelledby="skills-heading">
-      <header class="companion-card-header">
-        <h2 id="skills-heading">Skill Prompts</h2>
-        <span id="skills-toast" class="companion-toast" role="status" hidden>Copied ✓</span>
-      </header>
-      <div id="skills-list" class="companion-skills-list"></div>
-    </section>
-
-    <section id="files-actions-card" class="companion-card surface" aria-labelledby="files-actions-heading">
-      <header class="companion-card-header">
-        <h2 id="files-actions-heading">Changed Files &amp; Actions</h2>
-        <span id="files-count" class="model-badge">0</span>
-      </header>
-      <div id="quick-actions-row" class="companion-quick-row"></div>
-      <div class="companion-subhead">
-        <span>Touched in this chat</span>
-        <span class="companion-subhead-hint">Click to copy path</span>
-      </div>
-      <p id="files-empty" class="companion-empty">No files edited in this conversation yet.</p>
-      <ul id="files-list" class="companion-list companion-files-scroll" hidden></ul>
     </section>
   </main>
 

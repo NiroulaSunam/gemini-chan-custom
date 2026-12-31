@@ -744,7 +744,7 @@ function summarize(steps, { id = null, known = true, database = {}, selected = '
     (/^(?:gemini|claude|gpt)-/.test(model) && !model.includes('orchestrator') ? 256_000 : fallbackLimit);
   const usedTokens = sum();
   const usedPct = ratio(usedTokens, contextLimit);
-  const tone = usedTokens > 300_000 || usedPct > 70 ? 'high'
+  const tone = usedTokens > 300_000 || usedPct >= 60 ? 'high'
     : usedTokens >= 150_000 || usedPct >= 40 ? 'warm' : 'cool';
   const usage = `${compactTokens(usedTokens, true)} / ${compactTokens(contextLimit, true)} (${usedPct.toFixed(1)}%)`;
   const details = known ? [usage] : [];
